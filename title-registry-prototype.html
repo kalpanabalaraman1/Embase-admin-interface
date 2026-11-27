@@ -40,6 +40,15 @@ tr.rowlink:hover{background:#F6F6F6}
 .subject-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 16px;max-height:200px;overflow-y:auto;border:1px solid #cfcfcf;border-radius:3px;padding:10px;background:#fff}
 .subject-grid label{display:flex;align-items:center;gap:6px;font-size:12px;color:#444;font-weight:400}
 .admin-list-row{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-bottom:1px solid #E6E6E6;font-size:13px}
+.prod-table td{vertical-align:top;padding:8px}
+.msel{position:relative}
+.msel-btn{width:100%;min-height:32px;text-align:left;border:1px solid #cfcfcf;border-radius:3px;background:#fff;padding:5px 26px 5px 8px;font-family:inherit;font-size:12.5px;line-height:1.35;cursor:pointer;position:relative;color:#0C0F12}
+.msel-btn::after{content:"\25BE";position:absolute;right:9px;top:6px;color:#666}
+.msel-btn:disabled{background:#F6F6F6;color:#444;cursor:default}
+.msel-panel{position:absolute;z-index:20;left:0;top:100%;margin-top:2px;width:min(480px,92vw);background:#fff;border:1px solid #cfcfcf;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.14);padding:8px}
+.msel-panel .msel-search{width:100%;height:30px;border:1px solid #cfcfcf;border-radius:3px;padding:0 8px;margin-bottom:6px}
+.msel-list{max-height:220px;overflow-y:auto}
+.msel-list label{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:3px 2px;cursor:pointer}
 input,select,textarea{font-size:13px;font-family:inherit}
 h1,h2,h3{font-family:'Lora',serif;font-weight:500;color:#0C0F12;margin:0}
 .modal-overlay{position:fixed;inset:0;background:rgba(12,15,18,0.45);display:flex;align-items:center;justify-content:center;z-index:50}
@@ -204,18 +213,12 @@ h1,h2,h3{font-family:'Lora',serif;font-weight:500;color:#0C0F12;margin:0}
 </div>
 
 <div id="tab-ed" class="tabpanel card hidden editable-tab">
-<div style="display:flex;gap:8px;margin-bottom:14px" id="ed-pills"></div>
-<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px;margin-bottom:14px">
-<div class="field"><label>ASJC</label><select class="edt" disabled id="ed-asjc" onchange="onAsjcChange()"></select></div>
-<div class="field"><label>In scope (system calculated)</label><input disabled id="ed-inscope" value="No" style="font-weight:600"></div>
-<div class="field"><label>Priority subject code</label><input class="edt" disabled id="ed-priority" type="number" oninput="recomputeSuggested()"></div>
-<div class="field">
-<label>Suggested decision (system-generated, not editable)</label>
-<div style="display:flex;align-items:center;gap:10px;height:34px">
-<span id="ed-suggested-color" style="font-weight:700;font-size:14px">&mdash;</span>
-</div>
-</div>
-</div>
+<div style="font-size:12px;font-weight:600;color:#666;margin-bottom:4px">Product evaluation</div>
+<table class="prod-table" style="margin-bottom:4px">
+<thead><tr><th style="width:84px">Product</th><th>ASJC</th><th style="width:76px">In scope</th><th style="width:26%">Priority subject code</th><th style="width:120px">Suggested decision</th></tr></thead>
+<tbody id="ed-product-tbody"></tbody>
+</table>
+<div style="margin-bottom:16px"></div>
 <div style="font-size:12px;font-weight:600;color:#666;margin-bottom:8px">Quality assessment</div>
 <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px;margin-bottom:14px">
 <div class="field"><label>Editorial board available</label><select class="edt" disabled id="ed-editorial" onchange="recomputeSuggested()"><option>Yes</option><option>No</option></select></div>
@@ -229,14 +232,15 @@ h1,h2,h3{font-family:'Lora',serif;font-weight:500;color:#0C0F12;margin:0}
 <div id="ed-total" style="font-size:22px;font-weight:600">0</div>
 </div>
 <div style="border-top:1px solid #E6E6E6;margin:16px 0"></div>
-<div style="font-size:12px;font-weight:600;color:#666;margin-bottom:8px">Decision and product selection</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="font-size:12px;font-weight:600;color:#666">Decision and product selection</div><button type="button" class="btn" onclick="openSendEmail()">Send email</button></div>
 <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px">
 <div class="field"><label>Final decision</label><select class="edt" disabled id="dc-decision" onchange="toggleCancelReason()"></select></div>
 <div class="field"><label>Products</label><select class="edt" disabled id="dc-products"></select></div>
 <div class="field"><label>Decision date</label><input class="edt" disabled type="date" value="2026-09-10"></div>
 <div class="field"><label>Decided by</label><input class="edt" disabled value="R. Fenwick"></div>
+<div class="field"><label>Start coverage year</label><input class="edt" disabled type="number" min="1900" max="2100" step="1" placeholder="e.g. 2026" value="2026"></div>
 </div>
-<div class="field" id="dc-cancel-reason-wrap" style="margin-top:10px" hidden><label>Decision reason / comments (required when Cancel is selected)*</label><textarea class="edt" disabled id="dc-cancel-reason"></textarea></div>
+<div class="field" id="dc-cancel-reason-wrap" style="margin-top:10px"><label>Decision reason / comments (required when Cancel is selected)*</label><textarea class="edt" disabled id="dc-cancel-reason"></textarea></div>
 </div>
 
 <div id="tab-ac" class="tabpanel card hidden editable-tab">
@@ -666,12 +670,9 @@ var AUDIT_LOG=[
 var adminEditing=false;
 var detailEditing=false;
 var detailSnapshot=null;
-var currentProductLine='Embase';
-var evalState={
- Embase:{asjc:'1105',priority:'1',editorial:'Yes',peer:'Yes',fulltext:'Yes',references:'Yes',majorpub:'Yes',suggested:'Accept',overridden:false,cancelReason:''},
- Emcare:{asjc:'',priority:'',editorial:'Yes',peer:'Yes',fulltext:'No',references:'Yes',majorpub:'No',suggested:'',overridden:false,cancelReason:''},
- Embiology:{asjc:'',priority:'',editorial:'Yes',peer:'Yes',fulltext:'No',references:'Yes',majorpub:'No',suggested:'',overridden:false,cancelReason:''}
-};
+var asjcSnapshot=null;
+var evalAsjc={Title:['2705']};
+var evalState={Embase:{editorial:'Yes',peer:'Yes',fulltext:'Yes',references:'Yes',majorpub:'Yes'}};
 var ROLE_PERMISSIONS={
  'Evaluation and decision lead':{admin:true,newTitle:true,editTabs:['jd','ed','ac']},
  'Activation lead':{admin:false,newTitle:false,editTabs:['jd','ac']},
@@ -821,7 +822,8 @@ function openDetail(idx){
   toggleCancelReason();
   detailEditing=false;
   applyDetailEditState();
-  loadProductLine('Embase');
+  evalAsjc={Title:['2705']};
+  loadProductLine();
   showTab('jd');
 }
 
@@ -844,87 +846,201 @@ function fillLangCountrySelects(prefix){
   fillPickerSelect(document.getElementById(prefix+'-country'), COUNTRIES, '-- select country --');
 }
 
-function renderEdPills(){
-  document.getElementById('ed-pills').innerHTML=PRODUCT_LINES.map(function(p){
-    return '<button type="button" class="pill'+(p===currentProductLine?' active':'')+'" onclick="switchProductLine(\''+p+'\')">'+p+'</button>';
+function renderEdPills(){}
+var EMBASE_CLASSES=[
+ {code:'E01',name:'Allergy and Immunology',cls:1,asjc:['2723','2403']},
+ {code:'E09',name:'Cardiovascular Medicine',cls:1,asjc:['2705']},
+ {code:'E13',name:'Clinical Medicine (general)',cls:1,asjc:['2700','2701']},
+ {code:'E28',name:'Medicinal Chemistry and Drug Discovery',cls:1,asjc:['3002']},
+ {code:'E32',name:'Neurology',cls:1,asjc:['2728','2808']},
+ {code:'E37',name:'Oncology',cls:1,asjc:['2730','1306']},
+ {code:'E43',name:'Pharmaceutical Science',cls:1,asjc:['3003','3611']},
+ {code:'E44',name:'Pharmacology',cls:1,asjc:['3004','2709','2736','3000']},
+ {code:'E03',name:'Anesthesiology and Pain Medicine',cls:2,asjc:['2703']},
+ {code:'E04',name:'Applied Microbiology and Biotechnology',cls:2,asjc:['2402','1305']},
+ {code:'E14',name:'Clinical Microbiology and Infectious Diseases',cls:2,asjc:['2725','2726','2405']},
+ {code:'E16',name:'Dermatology',cls:2,asjc:['2708']},
+ {code:'E17',name:'Endocrinology and Metabolism',cls:2,asjc:['2712','1310','2807']},
+ {code:'E20',name:'Gastroenterology',cls:2,asjc:['2715','2721']},
+ {code:'E21',name:'Genetics',cls:2,asjc:['1311','2716','1105']},
+ {code:'E23',name:'Healthcare Policy and Management',cls:2,asjc:['2719']},
+ {code:'E24',name:'Hematology',cls:2,asjc:['2720']},
+ {code:'E26',name:'Internal Medicine',cls:2,asjc:['2724']},
+ {code:'E29',name:'Microbiology',cls:2,asjc:['2404','2400']},
+ {code:'E30',name:'Molecular Biology',cls:2,asjc:['1312','1313','1315']},
+ {code:'E34',name:'Neuroscience and Behavioral Medicine',cls:2,asjc:['2800','2802','2804','2805','2806']},
+ {code:'E36',name:'Obstetrics, Gynecology and Reproductive Medicine',cls:2,asjc:['2729','2743']},
+ {code:'E42',name:'Pediatrics and Perinatology',cls:2,asjc:['2735']},
+ {code:'E47',name:'Psychiatry and Mental Health',cls:2,asjc:['2738','3203','2803']},
+ {code:'E50',name:'Respiratory Medicine',cls:2,asjc:['2740']},
+ {code:'E51',name:'Rheumatology',cls:2,asjc:['2745']},
+ {code:'E57',name:'Virology',cls:2,asjc:['2406']},
+ {code:'E05',name:'Biochemistry',cls:3,asjc:['1303']},
+ {code:'E06',name:'Biomedical Engineering and Medical Devices',cls:3,asjc:['2204','2211','1502','2500','3105']},
+ {code:'E10',name:'Cell and Developmental Biology',cls:3,asjc:['1307','1309','2710']},
+ {code:'E12',name:'Clinical Biochemistry and Laboratory Science',cls:3,asjc:['1308','1607','2704','3607']},
+ {code:'E15',name:'Complementary and Alternative Medicine',cls:3,asjc:['2707','3602']},
+ {code:'E19',name:'Experimental Biology and Medicine',cls:3,asjc:['1300','1000']},
+ {code:'E22',name:'Geriatrics and Gerontology',cls:3,asjc:['2717','1302','2909']},
+ {code:'E31',name:'Nephrology',cls:3,asjc:['2727']},
+ {code:'E35',name:'Nutrition and Dietetics',cls:3,asjc:['2916','1106']},
+ {code:'E38',name:'Ophthalmology',cls:3,asjc:['2731']},
+ {code:'E39',name:'Orthopedics and Sports Medicine',cls:3,asjc:['2732']},
+ {code:'E40',name:'Otorhinolaryngology',cls:3,asjc:['2733','3504','3616']},
+ {code:'E41',name:'Pathology and Forensic Medicine',cls:3,asjc:['2734']},
+ {code:'E45',name:'Physical Therapy and Rehabilitation',cls:3,asjc:['3612','2742','3609']},
+ {code:'E48',name:'Public and Occupational Health',cls:3,asjc:['2739','2713']},
+ {code:'E49',name:'Radiology, Nuclear Medicine and Imaging',cls:3,asjc:['2741','3108','3614']},
+ {code:'E53',name:'Surgery',cls:3,asjc:['2746','2747']},
+ {code:'E54',name:'Toxicology',cls:3,asjc:['3005']},
+ {code:'E55',name:'Urology',cls:3,asjc:['2748']},
+ {code:'E56',name:'Veterinary Science',cls:3,asjc:['3400']},
+ {code:'E02',name:'Anatomy',cls:4,asjc:['2702','2722']},
+ {code:'E07',name:'Biomedical Informatics',cls:4,asjc:['2718','1700','2600','3309']},
+ {code:'E08',name:'Biophysics',cls:4,asjc:['1304']},
+ {code:'E11',name:'Chemistry',cls:4,asjc:['1600','1500','1501','1503','1505']},
+ {code:'E18',name:'Environmental Science and Health',cls:4,asjc:['2300']},
+ {code:'E25',name:'Intensive Care and Emergency Medicine',cls:4,asjc:['2706','2711']},
+ {code:'E27',name:'Legal Medicine and Ethics',cls:4,asjc:['3308','2910']},
+ {code:'E33',name:'Neuropsychology',cls:4,asjc:['3200','3201','3202','3204','3205','3206']},
+ {code:'E46',name:'Physiology',cls:4,asjc:['1314','2737']},
+ {code:'E52',name:'Social and Family Medicine',cls:4,asjc:['3306','3307','3314','3316','2714','3207']}
+];
+var ASJC_TO_EMCARE={
+ '2705':'M4','1302':'M15','2717':'M15','2909':'M15','2703':'M2','2706':'M6','2711':'M9','2707':'M5','2708':'M8',
+ '2712':'M10','1310':'M10','2807':'M10','2713':'M35','2739':'M35','3306':'M35','2714':'M11','3207':'M11','2715':'M12','2721':'M12',
+ '2716':'M14','1311':'M14','1305':'M14','2718':'M16','2719':'M16','2720':'M41','2723':'M1','2403':'M1','2724':'M13','2700':'M13','2701':'M13',
+ '2725':'M17','2402':'M17','2404':'M17','2726':'M17','2406':'M40','2727':'M21','2748':'M21','2728':'M41','2808':'M41','2729':'M25','2743':'M25',
+ '2730':'M27','1306':'M27','2731':'M28','2732':'M30','2733':'M29','3616':'M29','2735':'M31','2736':'M32','3000':'M32','3003':'M32','3004':'M32',
+ '3005':'M32','3611':'M32','2709':'M32','3002':'M32','2738':'M34','2803':'M34','3203':'M34','3200':'M3','3201':'M3','3202':'M3','3204':'M3',
+ '3205':'M3','3206':'M3','2806':'M3','2740':'M37','2741':'M36','3614':'M36','3108':'M36','2742':'M33','3612':'M33','2745':'M38','2746':'M42',
+ '2747':'M42','2910':'M18','3308':'M18','2916':'M24','3504':'M7','3609':'M26','3607':'M19','2204':'M19','2702':'M41','2722':'M41','2734':'M41',
+ '2704':'M41','2737':'M41','1314':'M41','1303':'M41','1307':'M41','1312':'M41','1313':'M41','1309':'M41','1308':'M41','2405':'M17'
+};
+function mappedFor(p){
+  var t=evalAsjc.Title, out=[];
+  if(p==='Emcare'){
+    t.forEach(function(c){ var m=ASJC_TO_EMCARE[c]; if(m && out.indexOf(m)<0) out.push(m); });
+  } else {
+    var list=ASJC_REFERENCE_EMBASE;
+    t.forEach(function(c){ if(list.some(function(a){return a.code===c;}) && out.indexOf(c)<0) out.push(c); });
+  }
+  return out;
+}
+function priorityInfo(p,codes){
+  var prios=[],labels=[];
+  if(p==='Emcare'){
+    codes.forEach(function(c){
+      var a=ASJC_REFERENCE_EMCARE.filter(function(x){return x.code===c;})[0]; if(!a) return;
+      var m=/\(Priority (\d)\)/.exec(a.label); if(m) prios.push(parseInt(m[1],10));
+      labels.push(a.code+' '+a.label.replace(/\s*\(Priority \d\)/,''));
+    });
+  } else {
+    EMBASE_CLASSES.forEach(function(c){
+      if(c.asjc.some(function(x){return codes.indexOf(x)>-1;})){ prios.push(c.cls); labels.push(c.code+' '+c.name); }
+    });
+  }
+  return {priority:prios.length?Math.min.apply(null,prios):null, labels:labels};
+}
+function inScopeFor(p){
+  var list=asjcListForProduct(p);
+  return mappedFor(p).some(function(c){ return list.some(function(a){return a.code===c && a.inscope;}); })?'Yes':'No';
+}
+function qualityVal(id){ return document.getElementById(id).value; }
+function suggestedFor(p){
+  var inScope=inScopeFor(p);
+  var psc=priorityInfo(p,mappedFor(p)).priority;
+  var editorial=qualityVal('ed-editorial'),peer=qualityVal('ed-peer'),fulltext=qualityVal('ed-fulltext'),refs=qualityVal('ed-references'),majorpub=qualityVal('ed-majorpub');
+  var pscValid=psc>=1&&psc<=4;
+  if(inScope==='No'||!pscValid||editorial==='No'||peer==='No'||refs==='No') return 'Reject';
+  if(fulltext==='Yes'||majorpub==='Yes') return 'Accept';
+  return '';
+}
+var SUGGESTED_COLOR={'Accept':'#157A56','Reject':'#C81E3A','Hold':'#6B4A00','Cancel':'#666666','':'#999999'};
+function asjcSummary(){
+  var codes=evalAsjc.Title;
+  if(!codes.length) return '<span style="color:#888">Select ASJC&hellip;</span>';
+  var list=ASJC_REFERENCE_EMBASE;
+  return codes.map(function(c){ var a=list.filter(function(x){return x.code===c;})[0]; return c+(a?' '+a.label:''); }).join('; ');
+}
+function mappedCell(p){
+  var m=mappedFor(p), list=asjcListForProduct(p);
+  if(!m.length) return '<span style="color:#888">No match</span>';
+  return m.map(function(c){
+    var a=list.filter(function(x){return x.code===c;})[0];
+    return c+(a?' '+a.label.replace(/\s*\(Priority \d\)/,''):'');
+  }).join('<br>');
+}
+function productRowCells(p){
+  var info=priorityInfo(p,mappedFor(p)), sug=suggestedFor(p);
+  var prio=info.priority?('<b>'+info.priority+'</b>'):'<span style="color:#888">&mdash;</span>';
+  return {asjc:mappedCell(p), scope:inScopeFor(p), prio:prio, sug:'<span style="font-weight:700;color:'+(SUGGESTED_COLOR[sug]||'#999')+'">'+(sug||'&mdash;')+'</span>'};
+}
+function renderEvalProducts(){
+  var tb=document.getElementById('ed-product-tbody'); if(!tb) return;
+  var canEdit=detailEditing&&ROLE_PERMISSIONS[CURRENT_ROLE].editTabs.indexOf('ed')>-1;
+  var html='<tr><td><b>ASJC</b></td><td colspan="4"><div class="msel"><button type="button" class="msel-btn" id="msel-btn-Title" '+(canEdit?'':'disabled ')+'onclick="toggleMsel(\'Title\')">'+asjcSummary()+'</button><div class="msel-panel hidden" id="msel-panel-Title"></div></div></td></tr>';
+  html+=PRODUCT_LINES.map(function(p){
+    var c=productRowCells(p);
+    return '<tr id="prow-'+p+'"><td><b>'+p+'</b></td><td>'+c.asjc+'</td><td style="font-weight:600">'+c.scope+'</td><td style="font-size:12.5px">'+c.prio+'</td><td>'+c.sug+'</td></tr>';
+  }).join('');
+  tb.innerHTML=html;
+  if(window._mselOpen==='Title'){ drawMselPanel('Title'); }
+}
+function toggleMsel(p){
+  window._mselOpen = window._mselOpen===p ? null : p;
+  renderEvalProducts();
+}
+function drawMselPanel(p){
+  var panel=document.getElementById('msel-panel-'+p); if(!panel) return;
+  panel.classList.remove('hidden');
+  panel.innerHTML='<input class="msel-search" id="msel-search-'+p+'" placeholder="Search ASJC..." oninput="filterMsel(\''+p+'\')"><div class="msel-list" id="msel-list-'+p+'"></div>';
+  document.getElementById('msel-list-'+p).innerHTML=ASJC_REFERENCE_EMBASE.map(function(a){
+    return '<label data-t="'+(a.code+' '+a.label).toLowerCase().replace(/"/g,'')+'"><input type="checkbox" value="'+a.code+'" '+(evalAsjc.Title.indexOf(a.code)>-1?'checked ':'')+'onchange="onMselChange(\''+p+'\',this)"><span>'+a.code+' '+a.label+'</span></label>';
   }).join('');
 }
-function switchProductLine(p){
-  saveProductLineFields(currentProductLine);
-  currentProductLine=p;
-  loadProductLine(p);
+function filterMsel(p){
+  var q=document.getElementById('msel-search-'+p).value.toLowerCase();
+  document.querySelectorAll('#msel-list-'+p+' label').forEach(function(l){ l.style.display=l.getAttribute('data-t').indexOf(q)>-1?'':'none'; });
 }
-function loadProductLine(p){
-  currentProductLine=p;
-  renderEdPills();
-  var d=evalState[p];
-  var list=asjcListForProduct(p);
-  document.getElementById('ed-asjc').innerHTML='<option value="">-- select ASJC --</option>'+list.map(function(a){return '<option value="'+a.code+'">'+a.code+' '+a.label+'</option>'}).join('');
-  document.getElementById('ed-asjc').value=d.asjc;
-  document.getElementById('ed-priority').value=d.priority;
-  document.getElementById('ed-editorial').value=d.editorial;
-  document.getElementById('ed-peer').value=d.peer;
-  document.getElementById('ed-fulltext').value=d.fulltext;
-  document.getElementById('ed-references').value=d.references;
-  document.getElementById('ed-majorpub').value=d.majorpub;
-  onAsjcChange();
+function onMselChange(p,cb){
+  var arr=evalAsjc.Title, i=arr.indexOf(cb.value);
+  if(cb.checked && i<0) arr.push(cb.value);
+  if(!cb.checked && i>-1) arr.splice(i,1);
+  document.getElementById('msel-btn-Title').innerHTML=asjcSummary();
+  PRODUCT_LINES.forEach(function(q){
+    var c=productRowCells(q), t=document.getElementById('prow-'+q).children;
+    t[1].innerHTML=c.asjc; t[2].textContent=c.scope; t[3].innerHTML=c.prio; t[4].innerHTML=c.sug;
+  });
 }
-function saveProductLineFields(p){
-  var d=evalState[p];
-  d.asjc=document.getElementById('ed-asjc').value;
-  d.priority=document.getElementById('ed-priority').value;
-  d.editorial=document.getElementById('ed-editorial').value;
-  d.peer=document.getElementById('ed-peer').value;
-  d.fulltext=document.getElementById('ed-fulltext').value;
-  d.references=document.getElementById('ed-references').value;
-  d.majorpub=document.getElementById('ed-majorpub').value;
-  d.suggested=computeSuggested();
-}
-function onAsjcChange(){
-  var asjc=document.getElementById('ed-asjc').value.trim();
-  var list=asjcListForProduct(currentProductLine);
-  var inScope=list.some(function(a){ return a.code===asjc && a.inscope; })?'Yes':'No';
-  document.getElementById('ed-inscope').value=inScope;
+document.addEventListener('click',function(e){
+  if(window._mselOpen && !e.target.closest('.msel')){ window._mselOpen=null; renderEvalProducts(); }
+});
+function loadProductLine(){
+  var d=evalState.Embase;
+  ['editorial','peer','fulltext','references','majorpub'].forEach(function(k){ document.getElementById('ed-'+k).value=d[k]; });
+  window._mselOpen=null;
   recomputeSuggested();
-  computeTotalPoints();
+}
+function saveProductLineFields(){
+  var d=evalState.Embase;
+  ['editorial','peer','fulltext','references','majorpub'].forEach(function(k){ d[k]=document.getElementById('ed-'+k).value; });
+  window._mselOpen=null;
 }
 function computeTotalPoints(){
   var ids=['ed-editorial','ed-peer','ed-majorpub','ed-references','ed-fulltext'];
   var total=ids.reduce(function(sum,id){ return sum + (document.getElementById(id).value==='Yes' ? 1 : 0); },0);
   document.getElementById('ed-total').textContent=String(total);
 }
-function computeSuggested(){
-  var inScope=document.getElementById('ed-inscope').value;
-  var psc=parseInt(document.getElementById('ed-priority').value,10);
-  var editorial=document.getElementById('ed-editorial').value;
-  var peer=document.getElementById('ed-peer').value;
-  var fulltext=document.getElementById('ed-fulltext').value;
-  var refs=document.getElementById('ed-references').value;
-  var majorpub=document.getElementById('ed-majorpub').value;
-  var pscValid = psc>=1 && psc<=4;
-  var reject = inScope==='No' || !pscValid || editorial==='No' || peer==='No' || refs==='No';
-  if(reject) return 'Reject';
-  var accept = inScope==='Yes' && pscValid && editorial==='Yes' && peer==='Yes' && refs==='Yes' && (fulltext==='Yes'||majorpub==='Yes');
-  if(accept) return 'Accept';
-  return '';
-}
-var SUGGESTED_COLOR={'Accept':'#157A56','Reject':'#C81E3A','Hold':'#6B4A00','Cancel':'#666666','':'#999999'};
-function updateSuggestedColor(){
-  // Suggested Decision is system-generated only — no manual override — so this always
-  // shows the live rule-based calculation.
-  var val=computeSuggested();
-  var el=document.getElementById('ed-suggested-color');
-  el.textContent=val||'—';
-  el.style.color=SUGGESTED_COLOR[val]||'#999999';
-}
 function recomputeSuggested(){
   computeTotalPoints();
-  updateSuggestedColor();
+  renderEvalProducts();
 }
 
 function detailEdit(){
   var perm=ROLE_PERMISSIONS[CURRENT_ROLE];
   detailSnapshot={};
+  asjcSnapshot=JSON.parse(JSON.stringify(evalAsjc));
   document.querySelectorAll('.edt').forEach(function(el,i){
     var panel=el.closest('.tabpanel');
     var tabId=panel?panel.id.replace('tab-',''):'';
@@ -949,7 +1065,7 @@ function detailSave(){
   }
   err.textContent='';
   document.querySelectorAll('.edt').forEach(function(el){ el.disabled=true; });
-  saveProductLineFields(currentProductLine);
+  saveProductLineFields();
   detailEditing=false;
   applyDetailEditState();
 }
@@ -961,6 +1077,8 @@ function detailCancel(){
     el.disabled=true;
   });
   document.getElementById('jd-subject-other-text').disabled=true;
+  if(asjcSnapshot){ evalAsjc=JSON.parse(JSON.stringify(asjcSnapshot)); }
+  window._mselOpen=null;
   document.getElementById('detail-save-error').textContent='';
   toggleCancelReason();
   detailEditing=false;
@@ -968,12 +1086,13 @@ function detailCancel(){
 }
 function toggleCancelReason(){
   var val=document.getElementById('dc-decision').value;
-  document.getElementById('dc-cancel-reason-wrap').hidden = (val!=='Cancel');
+  document.getElementById('dc-cancel-reason-wrap').hidden = false;
 }
 function applyDetailEditState(){
   var activeTabBtn=document.querySelector('.subtab.active[data-tab]');
   var activeTab=activeTabBtn?activeTabBtn.getAttribute('data-tab'):'jd';
   showTab(activeTab);
+  renderEvalProducts();
 }
 
 function renderEmailLog(){
@@ -984,11 +1103,134 @@ function renderEmailLog(){
 function openEmail(i){
   var e=EMAIL_LOG[i];
   var root=document.getElementById('email-modal-root');
-  root.innerHTML='<div class="modal-overlay" onclick="if(event.target===this)closeEmailModal()"><div class="card" style="max-width:520px;width:90%;background:#fff">'+
+  root.innerHTML='<div class="modal-overlay" onclick="if(event.target===this)closeEmailModal()"><div class="card" style="max-width:640px;width:92%;background:#fff;max-height:90vh;overflow:auto">'+
     '<div style="display:flex;align-items:center;margin-bottom:10px"><h3 style="font-size:15px;flex:1">'+e.subject+'</h3><button class="btn" onclick="closeEmailModal()">Close</button></div>'+
     '<div style="font-size:12px;color:#666;margin-bottom:10px">To: '+e.recipient+' &middot; Sent: '+e.date+' &middot; Template: '+e.template+'</div>'+
-    '<div style="white-space:pre-wrap;font-size:13px;border-top:1px solid #E6E6E6;padding-top:10px">'+e.body+'</div>'+
+    '<div style="font-size:13px;border-top:1px solid #E6E6E6;padding-top:10px;'+(isHtmlish(e.body)?'':'white-space:pre-wrap')+'">'+e.body+'</div>'+
     '</div></div>';
+}
+
+var SEND_EMAIL_RECIPIENT={name:'Dr. Elena Marsh',email:'e.marsh@coastalsciencepress.com'};
+var DEFAULT_LOGO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40"><rect width="160" height="40" rx="4" fill="#FF6C00"/><text x="80" y="26" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">Embase</text></svg>');
+var seSourceMode=false;
+function isHtmlish(s){ return /<[a-z][\s\S]*>/i.test(s||''); }
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function textToHtml(t){ return t.split(/\n\s*\n/).map(function(p){ return '<p>'+escHtml(p).replace(/\n/g,'<br>')+'</p>'; }).join(''); }
+function prodLineHtml(prods){ return '<p id="se-prodline"><strong>Product(s) covered by this message:</strong> <span id="se-prodnames">'+(prods.length?prods.join(', '):'&mdash;')+'</span></p>'; }
+function composeHtmlFor(tplIdx,prods){
+  var t=TEMPLATES[tplIdx];
+  var body=t.body.replace(/Dear submitter/g,'Dear '+SEND_EMAIL_RECIPIENT.name);
+  var html=isHtmlish(body)?body:textToHtml(body);
+  var line=prodLineHtml(prods);
+  var m=/<p[^>]*>\s*(?:<[^>]+>\s*)*Regards/i.exec(html);
+  return m ? html.slice(0,m.index)+line+html.slice(m.index) : html+line;
+}
+function logoRowHtml(){ return '<p><img src="'+DEFAULT_LOGO+'" alt="Embase" style="height:40px"></p>'; }
+function openSendEmail(){
+  var rejIdx=0; TEMPLATES.forEach(function(t,i){ if(t.trigger==='Reject') rejIdx=i; });
+  var root=document.getElementById('email-modal-root');
+  var tplOpts=TEMPLATES.map(function(t,i){return '<option value="'+i+'"'+(i===rejIdx?' selected':'')+'>'+t.name+'</option>';}).join('');
+  var prodChecks=PRODUCT_LINES.map(function(p){
+    var sug=suggestedFor(p);
+    return '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" class="se-prod" value="'+p+'" '+(sug!=='Accept'?'checked ':'')+'onchange="updateComposeProducts()">'+p+' <span style="color:#888">('+(sug||'no suggestion')+')</span></label>';
+  }).join('');
+  var tb='<div style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 6px;align-items:center">'+
+   '<button type="button" class="btn" title="Bold" onclick="seCmd(\'bold\')"><b>B</b></button>'+
+   '<button type="button" class="btn" title="Italic" onclick="seCmd(\'italic\')"><i>I</i></button>'+
+   '<button type="button" class="btn" title="Underline" onclick="seCmd(\'underline\')"><u>U</u></button>'+
+   '<button type="button" class="btn" title="Bulleted list" onclick="seCmd(\'insertUnorderedList\')">&bull; List</button>'+
+   '<button type="button" class="btn" title="Insert link" onclick="seLink()">Link</button>'+
+   '<button type="button" class="btn" title="Insert Embase logo" onclick="seInsertLogo()">Logo</button>'+
+   '<button type="button" class="btn" title="Upload image" onclick="document.getElementById(\'se-img-file\').click()">Image&hellip;</button>'+
+   '<input type="file" id="se-img-file" accept="image/*" style="display:none" onchange="seUploadImage(this)">'+
+   '<span style="flex:1"></span>'+
+   '<button type="button" class="btn" id="se-src-btn" onclick="seToggleSource()">HTML source</button></div>';
+  root.innerHTML='<div class="modal-overlay" onclick="if(event.target===this)closeEmailModal()"><div class="card" style="max-width:720px;width:94%;background:#fff;max-height:92vh;overflow:auto">'+
+   '<div style="display:flex;align-items:center;margin-bottom:10px"><h3 style="font-size:15px;flex:1">Send email to suggestor</h3><button class="btn" onclick="closeEmailModal()">Close</button></div>'+
+   '<div style="font-size:12px;color:#666;margin-bottom:10px">To: '+SEND_EMAIL_RECIPIENT.name+' &lt;'+SEND_EMAIL_RECIPIENT.email+'&gt;</div>'+
+   '<div class="field"><label>Template</label><select id="se-template" onchange="loadComposeTemplate()">'+tplOpts+'</select></div>'+
+   '<div class="field" style="margin-top:8px"><label>Products covered by this message</label><div style="display:flex;gap:16px;flex-wrap:wrap">'+prodChecks+'</div></div>'+
+   '<div class="field" style="margin-top:8px"><label>Subject</label><input id="se-subject"></div>'+
+   tb+
+   '<div id="se-editor" contenteditable="true" style="border:1px solid #cfcfcf;border-radius:3px;min-height:220px;max-height:340px;overflow:auto;padding:10px;font-size:13px;line-height:1.5"></div>'+
+   '<textarea id="se-source" style="display:none;width:100%;min-height:220px;font-family:monospace;font-size:12px"></textarea>'+
+   '<div id="se-preview" style="display:none;border:1px solid #cfcfcf;border-radius:3px;background:#FAFAFA;padding:14px;font-size:13px;line-height:1.5;max-height:380px;overflow:auto"></div>'+
+   '<div style="font-size:11.5px;color:#888;margin-top:4px">The Reject template is preselected and fully customisable: edit the subject and message, or use Preview to see the email as the suggestor will receive it. Changes apply to this email only, unless you choose &ldquo;Save as template&rdquo;.</div>'+
+   '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><div style="display:flex;gap:8px"><button class="btn" onclick="saveComposeAsTemplate()">Save as template</button><button class="btn" id="se-prev-btn" onclick="seTogglePreview()">Preview</button></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeEmailModal()">Cancel</button><button class="btn btn-primary" onclick="confirmSendEmail()">Send</button></div></div>'+
+   '<div id="se-msg" style="font-size:12px;color:#157A56;margin-top:6px"></div>'+
+   '</div></div>';
+  seSourceMode=false; sePreviewOn=false;
+  loadComposeTemplate();
+}
+function selectedEmailProducts(){ return Array.prototype.map.call(document.querySelectorAll('.se-prod:checked'),function(c){return c.value;}); }
+function loadComposeTemplate(){
+  var idx=parseInt(document.getElementById('se-template').value,10);
+  document.getElementById('se-subject').value=TEMPLATES[idx].subject;
+  var html=composeHtmlFor(idx,selectedEmailProducts());
+  if(!/<img/i.test(html)) html=logoRowHtml()+html;
+  document.getElementById('se-editor').innerHTML=html;
+  document.getElementById('se-source').value=html;
+}
+function seSyncFromSource(){
+  if(seSourceMode){ document.getElementById('se-editor').innerHTML=document.getElementById('se-source').value; }
+}
+function updateComposeProducts(){
+  seSyncFromSource();
+  var el=document.getElementById('se-prodnames');
+  var prods=selectedEmailProducts();
+  if(el) el.textContent=prods.length?prods.join(', '):'—';
+  if(seSourceMode){ document.getElementById('se-source').value=document.getElementById('se-editor').innerHTML; }
+}
+function seCmd(c){ if(seSourceMode) return; document.getElementById('se-editor').focus(); document.execCommand(c,false,null); }
+function seLink(){ if(seSourceMode) return; var u=prompt('Link URL (https://...)'); if(u){ document.getElementById('se-editor').focus(); document.execCommand('createLink',false,u); } }
+function seInsertHtml(h){ if(seSourceMode) return; var ed=document.getElementById('se-editor'); ed.focus(); document.execCommand('insertHTML',false,h); }
+function seInsertLogo(){ seInsertHtml('<img src="'+DEFAULT_LOGO+'" alt="Embase" style="height:40px">'); }
+function seUploadImage(inp){
+  var f=inp.files&&inp.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ seInsertHtml('<img src="'+r.result+'" alt="'+escHtml(f.name)+'" style="max-height:60px">'); inp.value=''; };
+  r.readAsDataURL(f);
+}
+function seToggleSource(){
+  var ed=document.getElementById('se-editor'), src=document.getElementById('se-source');
+  if(!seSourceMode){ src.value=ed.innerHTML; ed.style.display='none'; src.style.display='block'; seSourceMode=true; document.getElementById('se-src-btn').textContent='Visual editor'; }
+  else { ed.innerHTML=src.value; src.style.display='none'; ed.style.display='block'; seSourceMode=false; document.getElementById('se-src-btn').textContent='HTML source'; }
+}
+var sePreviewOn=false;
+function seTogglePreview(){
+  var pv=document.getElementById('se-preview'), btn=document.getElementById('se-prev-btn');
+  var ed=document.getElementById('se-editor'), src=document.getElementById('se-source');
+  if(!sePreviewOn){
+    var html=currentComposeHtml();
+    pv.innerHTML='<div style="font-size:12px;color:#666;border-bottom:1px solid #E6E6E6;padding-bottom:8px;margin-bottom:10px">To: '+SEND_EMAIL_RECIPIENT.name+' &lt;'+SEND_EMAIL_RECIPIENT.email+'&gt;<br><strong>Subject:</strong> '+escHtml(document.getElementById('se-subject').value)+'</div>'+html;
+    ed.style.display='none'; src.style.display='none'; pv.style.display='block';
+    btn.textContent='Back to edit'; sePreviewOn=true;
+  } else {
+    pv.style.display='none';
+    if(seSourceMode){ src.style.display='block'; } else { ed.style.display='block'; }
+    btn.textContent='Preview'; sePreviewOn=false;
+  }
+}
+function currentComposeHtml(){ return seSourceMode?document.getElementById('se-source').value:document.getElementById('se-editor').innerHTML; }
+function saveComposeAsTemplate(){
+  var idx=parseInt(document.getElementById('se-template').value,10);
+  var html=currentComposeHtml().replace(/<p id="se-prodline">[\s\S]*?<\/p>/i,'');
+  TEMPLATES[idx].subject=document.getElementById('se-subject').value;
+  TEMPLATES[idx].body=html;
+  renderTemplates();
+  document.getElementById('se-msg').textContent='Template "'+TEMPLATES[idx].name+'" updated.';
+}
+function confirmSendEmail(){
+  var idx=parseInt(document.getElementById('se-template').value,10), prods=selectedEmailProducts();
+  var subject=document.getElementById('se-subject').value.trim();
+  if(!subject){ document.getElementById('se-msg').style.color='#C81E3A'; document.getElementById('se-msg').textContent='Enter a subject before sending.'; return; }
+  var t=TEMPLATES[idx];
+  var d=new Date();
+  var mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+  var pad=function(n){return (n<10?'0':'')+n;};
+  EMAIL_LOG.unshift({date:mon+' '+d.getDate()+', '+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes()),recipient:SEND_EMAIL_RECIPIENT.email,template:t.name+(prods.length?' ('+prods.join(', ')+')':''),subject:subject,status:'Sent',body:currentComposeHtml()});
+  renderEmailLog();
+  closeEmailModal();
 }
 function closeEmailModal(){ document.getElementById('email-modal-root').innerHTML=''; }
 
@@ -1069,7 +1311,7 @@ function renderTemplates(){
       '<div><div style="font-weight:600;font-size:13px">'+t.name+'</div><div style="font-size:12px;color:#666">Trigger: Decision = '+t.trigger+'</div></div>'+
       '<button class="btn admin-edit-only hidden" onclick="editTemplate('+i+')">Edit</button></div>'+
       '<div style="margin-top:8px;font-size:13px"><strong>Subject:</strong> '+t.subject+'</div>'+
-      '<div style="margin-top:4px;font-size:13px;white-space:pre-wrap;color:#444">'+t.body+'</div>'+
+      '<div style="margin-top:4px;font-size:13px;color:#444;'+(isHtmlish(t.body)?'':'white-space:pre-wrap')+'">'+t.body+'</div>'+
       '</div>';
   }).join('');
   applyAdminEditState();
@@ -1082,7 +1324,7 @@ function editTemplate(i){
     '<div class="field" style="margin-bottom:8px"><label>Name</label><input id="tpl-edit-name-'+i+'" value="'+t.name+'"></div>'+
     '<div class="field" style="margin-bottom:8px"><label>Trigger</label><select id="tpl-edit-trigger-'+i+'">'+triggerOpts+'</select></div>'+
     '<div class="field" style="margin-bottom:8px"><label>Subject</label><input id="tpl-edit-subject-'+i+'" value="'+t.subject+'"></div>'+
-    '<div class="field" style="margin-bottom:8px"><label>Body</label><textarea id="tpl-edit-body-'+i+'" style="height:90px">'+t.body+'</textarea></div>'+
+    '<div class="field" style="margin-bottom:8px"><label>Body (plain text or HTML)</label><textarea id="tpl-edit-body-'+i+'" style="height:140px;font-family:monospace;font-size:12px">'+t.body+'</textarea></div>'+
     '<div style="display:flex;gap:8px"><button class="btn-primary" onclick="saveTemplate('+i+')">Save</button><button class="btn" onclick="renderTemplates()">Cancel</button></div>'+
     '</div>';
 }
@@ -1162,7 +1404,7 @@ function addAdminListItem(key, inputId, errId){
 function asjcProductLineFor(productKey){ return productKey==='embase'?'Embase':'Emcare'; }
 function refreshOpenAsjcSelectIfNeeded(productKey){
   var detailVisible=!document.getElementById('screen-detail').classList.contains('hidden');
-  if(detailVisible && currentProductLine===asjcProductLineFor(productKey)){ loadProductLine(currentProductLine); }
+  if(detailVisible){ renderEvalProducts(); }
 }
 function renderAsjcAdminList(productKey){
   var arr=ASJC_LISTS[productKey];
@@ -1304,7 +1546,7 @@ renderReportsTable();
 renderUsers();
 renderWorkflow();
 renderTemplates();
-renderEdPills();
+renderEvalProducts();
 renderAdminList('subjectareas');
 renderAdminList('languages');
 renderAdminList('countries');
